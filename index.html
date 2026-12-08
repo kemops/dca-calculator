@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="docTitle">DCA Compound Calculator - โปรแกรมคำนวณ DCA ดอกเบี้ยทบต้น</title>
+  <meta name="description" content="DCA Calculator with Monthly Compound Interest Schedule">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="theme-light">
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>DCA Calculator <span>Pro</span></h1>
+          <p data-i18n="appSubtitle">คำนวณการออมและลงทุนแบบถัวเฉลี่ยต้นทุน พร้อมรายงานรายเดือนทบต้น</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Language Selector -->
+        <div class="lang-selector" id="langSelector">
+          <button type="button" class="lang-btn active" data-lang="th" title="ภาษาไทย">🇹🇭 ไทย</button>
+          <button type="button" class="lang-btn" data-lang="en" title="English">🇺🇸 EN</button>
+          <button type="button" class="lang-btn" data-lang="zh" title="中文">🇨🇳 中文</button>
+        </div>
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" class="btn-icon" title="สลับโหมด มืด/สว่าง" aria-label="Toggle Theme">
+          <span class="icon-sun">☀️</span>
+          <span class="icon-moon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="main-grid">
+      <!-- Left Panel: Inputs & Settings -->
+      <section class="calculator-panel card">
+        <div class="panel-header">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+            <span data-i18n="panelTitle">กำหนดเงื่อนไขการลงทุน</span>
+          </h2>
+          <button id="resetBtn" class="btn-text" data-i18n="resetBtn" title="รีเซ็ตค่าเริ่มต้น">รีเซ็ตค่า</button>
+        </div>
+
+        <!-- Presets Buttons -->
+        <div class="form-group">
+          <label class="group-label" data-i18n="presetLabel">ตัวเลือกพอร์ตยอดนิยม (Presets)</label>
+          <div class="preset-chips">
+            <button type="button" class="preset-chip" data-preset="sp500">
+              <span class="chip-title" data-i18n="presetSp500">🇺🇸 S&P 500 / หุ้นโลก</span>
+              <span class="chip-rate" data-preset-rate="10">10% ต่อปี</span>
+            </button>
+            <button type="button" class="preset-chip active" data-preset="growth">
+              <span class="chip-title" data-i18n="presetGrowth">📈 พอร์ตหุ้นเติบโต</span>
+              <span class="chip-rate" data-preset-rate="8">8% ต่อปี</span>
+            </button>
+            <button type="button" class="preset-chip" data-preset="dividend">
+              <span class="chip-title" data-i18n="presetDividend">💰 กองทุนปันผล / ผสม</span>
+              <span class="chip-rate" data-preset-rate="5">5% ต่อปี</span>
+            </button>
+            <button type="button" class="preset-chip" data-preset="bond">
+              <span class="chip-title" data-i18n="presetBond">🛡️ ตราสารหนี้ / พันธบัตร</span>
+              <span class="chip-rate" data-preset-rate="3">3% ต่อปี</span>
+            </button>
+          </div>
+        </div>
+
+        <form id="dcaForm" onsubmit="event.preventDefault();">
+          <!-- Initial Investment -->
+          <div class="form-group">
+            <div class="label-with-val">
+              <label for="initialDeposit" data-i18n="initialDepositLabel">เงินลงทุนเริ่มต้น (ก้อนแรก)</label>
+              <span class="val-badge" id="initialDepositBadge">0 บาท</span>
+            </div>
+            <div class="input-wrapper">
+              <span class="input-prefix" id="currPrefix1">฿</span>
+              <input type="number" id="initialDeposit" min="0" step="1000" value="10000" placeholder="0">
+            </div>
+            <input type="range" id="initialDepositRange" min="0" max="500000" step="5000" value="10000" class="custom-range">
+            <div class="quick-add-buttons">
+              <button type="button" class="quick-btn" data-target="initialDeposit" data-add="0">0</button>
+              <button type="button" class="quick-btn" data-target="initialDeposit" data-add="10000">+10,000</button>
+              <button type="button" class="quick-btn" data-target="initialDeposit" data-add="50000">+50,000</button>
+              <button type="button" class="quick-btn" data-target="initialDeposit" data-add="100000">+100,000</button>
+            </div>
+          </div>
+
+          <!-- Monthly DCA -->
+          <div class="form-group">
+            <div class="label-with-val">
+              <label for="monthlyDeposit" data-i18n="monthlyDepositLabel">เงินลงทุน DCA รายเดือน</label>
+              <span class="val-badge highlight" id="monthlyDepositBadge">5,000 บาท/ด.</span>
+            </div>
+            <div class="input-wrapper">
+              <span class="input-prefix" id="currPrefix2">฿</span>
+              <input type="number" id="monthlyDeposit" min="100" step="500" value="5000" placeholder="5000">
+            </div>
+            <input type="range" id="monthlyDepositRange" min="500" max="100000" step="500" value="5000" class="custom-range">
+            <div class="quick-add-buttons">
+              <button type="button" class="quick-btn" data-target="monthlyDeposit" data-set="3000">3,000</button>
+              <button type="button" class="quick-btn" data-target="monthlyDeposit" data-set="5000">5,000</button>
+              <button type="button" class="quick-btn" data-target="monthlyDeposit" data-set="10000">10,000</button>
+              <button type="button" class="quick-btn" data-target="monthlyDeposit" data-set="20000">20,000</button>
+              <button type="button" class="quick-btn" data-target="monthlyDeposit" data-set="30000">30,000</button>
+            </div>
+          </div>
+
+          <!-- Expected Annual Return -->
+          <div class="form-group">
+            <div class="label-with-val">
+              <label for="annualReturn" data-i18n="annualReturnLabel">ผลตอบแทนคาดหวังต่อปี</label>
+              <span class="val-badge success" id="annualReturnBadge">8.0 % ต่อปี</span>
+            </div>
+            <div class="input-wrapper">
+              <input type="number" id="annualReturn" min="0" max="100" step="0.1" value="8" placeholder="8">
+              <span class="input-suffix" data-i18n="percentPerYearSuffix">% / ปี</span>
+            </div>
+            <input type="range" id="annualReturnRange" min="1" max="25" step="0.5" value="8" class="custom-range">
+          </div>
+
+          <!-- Investment Period -->
+          <div class="form-group">
+            <div class="label-with-val">
+              <label for="investmentYears" data-i18n="investmentYearsLabel">ระยะเวลาการลงทุน</label>
+              <span class="val-badge" id="investmentYearsBadge">10 ปี (120 เดือน)</span>
+            </div>
+            <div class="input-wrapper">
+              <input type="number" id="investmentYears" min="1" max="50" step="1" value="10" placeholder="10">
+              <span class="input-suffix" data-i18n="yearsSuffix">ปี</span>
+            </div>
+            <input type="range" id="investmentYearsRange" min="1" max="40" step="1" value="10" class="custom-range">
+            <div class="quick-add-buttons">
+              <button type="button" class="quick-btn" data-target="investmentYears" data-set="3"><span class="btn-yr">3</span> <span data-i18n="yrUnit">ปี</span></button>
+              <button type="button" class="quick-btn" data-target="investmentYears" data-set="5"><span class="btn-yr">5</span> <span data-i18n="yrUnit">ปี</span></button>
+              <button type="button" class="quick-btn" data-target="investmentYears" data-set="10"><span class="btn-yr">10</span> <span data-i18n="yrUnit">ปี</span></button>
+              <button type="button" class="quick-btn" data-target="investmentYears" data-set="20"><span class="btn-yr">20</span> <span data-i18n="yrUnit">ปี</span></button>
+              <button type="button" class="quick-btn" data-target="investmentYears" data-set="30"><span class="btn-yr">30</span> <span data-i18n="yrUnit">ปี</span></button>
+            </div>
+          </div>
+
+          <!-- Timing Option: Beginning vs End of month -->
+          <div class="form-group">
+            <label class="group-label" data-i18n="timingLabel">ช่วงเวลาใส่เงินลงทุนในแต่ละเดือน</label>
+            <div class="segmented-control">
+              <label class="segment-item">
+                <input type="radio" name="timing" value="beginning" checked>
+                <span data-i18n="timingBeginning">ต้นเดือน (เงินเดือนออก)</span>
+              </label>
+              <label class="segment-item">
+                <input type="radio" name="timing" value="end">
+                <span data-i18n="timingEnd">ปลายเดือน</span>
+              </label>
+            </div>
+            <span class="helper-text" data-i18n="timingHelper">* การลงทุนต้นเดือนจะได้รับดอกเบี้ยทบต้นของงวดนั้นทันที</span>
+          </div>
+
+          <!-- Advanced Options Accordion -->
+          <div class="advanced-section">
+            <button type="button" id="toggleAdvancedBtn" class="accordion-header">
+              <span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span data-i18n="advancedTitle">ตัวเลือกขั้นสูง (Step-up & เป้าหมาย)</span>
+              </span>
+              <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <div id="advancedContent" class="accordion-content">
+              <!-- Step-up DCA -->
+              <div class="form-group sub-group">
+                <div class="label-with-switch">
+                  <label for="stepUpToggle" data-i18n="stepUpLabel">Step-up DCA (เพิ่มเงินลงทุนทุกปี)</label>
+                  <label class="switch">
+                    <input type="checkbox" id="stepUpToggle">
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div id="stepUpInputs" class="conditional-inputs disabled">
+                  <div class="label-with-val">
+                    <span class="sub-label" data-i18n="stepUpRateLabel">อัตราเพิ่มเงินลงทุนต่อปี</span>
+                    <span class="val-badge" id="stepUpRateBadge">5 % / ปี</span>
+                  </div>
+                  <div class="input-wrapper">
+                    <input type="number" id="stepUpRate" min="1" max="50" step="1" value="5" disabled>
+                    <span class="input-suffix" data-i18n="percentPerYearSuffix">% / ปี</span>
+                  </div>
+                  <span class="helper-text" data-i18n="stepUpHelper">เช่น เมื่อเงินเดือนขึ้น ปรับเงินออมเพิ่มขึ้นทุก 12 เดือน</span>
+                </div>
+              </div>
+
+              <!-- Financial Goal -->
+              <div class="form-group sub-group">
+                <div class="label-with-switch">
+                  <label for="goalToggle" data-i18n="goalLabel">เป้าหมายทางการเงิน (Target Goal)</label>
+                  <label class="switch">
+                    <input type="checkbox" id="goalToggle" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div id="goalInputs" class="conditional-inputs">
+                  <div class="input-wrapper">
+                    <span class="input-prefix" id="currPrefix3">฿</span>
+                    <input type="number" id="targetGoal" min="10000" step="100000" value="1000000">
+                  </div>
+                  <span class="helper-text" data-i18n="goalHelper">ระบบจะคำนวณและแจ้งว่าคุณจะบรรลุเป้าหมายในเดือนที่เท่าไหร่</span>
+                </div>
+              </div>
+
+              <!-- Inflation adjustment -->
+              <div class="form-group sub-group">
+                <div class="label-with-switch">
+                  <label for="inflationToggle" data-i18n="inflationLabel">ปรับตามอัตราเงินเฟ้อ (Real Value)</label>
+                  <label class="switch">
+                    <input type="checkbox" id="inflationToggle">
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div id="inflationInputs" class="conditional-inputs disabled">
+                  <div class="input-wrapper">
+                    <input type="number" id="inflationRate" min="0.5" max="15" step="0.5" value="2.5" disabled>
+                    <span class="input-suffix" data-i18n="percentPerYearSuffix">% / ปี</span>
+                  </div>
+                  <span class="helper-text" data-i18n="inflationHelper">เพื่อดูอำนาจซื้อที่แท้จริงในอนาคต (มูลค่าคิดย้อนหลังเงินเฟ้อ)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right Panel: Results, Graphs & Monthly Table -->
+      <section class="results-panel">
+        <!-- Goal Alert Banner -->
+        <div id="goalBanner" class="goal-banner card">
+          <div class="goal-icon">🎯</div>
+          <div class="goal-details">
+            <h4 id="goalTitle">ถึงเป้าหมาย 1,000,000 บาท!</h4>
+            <p id="goalSubtitle">คุณจะแตะเป้าหมายนี้ใน <span class="highlight-text" id="goalAchievedTime">ปีที่ 8 เดือนที่ 6</span></p>
+          </div>
+          <div class="goal-progress-box">
+            <span id="goalPercentText">100%</span>
+            <div class="progress-bar-bg">
+              <div id="goalProgressBar" class="progress-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card highlight-card">
+            <div class="kpi-header">
+              <span class="kpi-title" data-i18n="kpiTotalValueTitle">มูลค่าพอร์ตสุทธิ (พอร์ตสุดท้าย)</span>
+              <span class="kpi-badge badge-primary" data-i18n="kpiBadgeAtMaturity">เมื่อครบกำหนด</span>
+            </div>
+            <div class="kpi-value" id="kpiTotalValue">฿0</div>
+            <div class="kpi-subtext" id="kpiRealValueContainer" style="display: none;">
+              <span data-i18n="kpiRealValueLabel">มูลค่าแท้จริงหลังหักเงินเฟ้อ:</span> <strong id="kpiRealValue">฿0</strong>
+            </div>
+            <div class="kpi-footer">
+              <span data-i18n="kpiTotalReturnLabel">ผลตอบแทนรวมทั้งหมด:</span>
+              <strong class="text-success" id="kpiGainPercent">+0%</strong>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title" data-i18n="kpiPrincipalTitle">เงินต้นรวมที่ลงทุน (Principal)</span>
+              <div class="kpi-icon-circle bg-blue">💰</div>
+            </div>
+            <div class="kpi-value" id="kpiTotalInvested">฿0</div>
+            <div class="kpi-footer">
+              <span data-i18n="kpiPortfolioShareLabel">สัดส่วนในพอร์ต:</span>
+              <strong id="kpiPrincipalRatio">0%</strong>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title" data-i18n="kpiProfitTitle">กำไรจากผลตอบแทนทบต้น</span>
+              <div class="kpi-icon-circle bg-green">📈</div>
+            </div>
+            <div class="kpi-value text-success" id="kpiTotalProfit">฿0</div>
+            <div class="kpi-footer">
+              <span data-i18n="kpiGrowthShareLabel">เงินงอกเงย:</span>
+              <strong class="text-success" id="kpiProfitRatio">0%</strong>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title" data-i18n="kpiAdvantageTitle">เทียบกับเก็บเงินสดธรรมดา</span>
+              <div class="kpi-icon-circle bg-purple">⚡</div>
+            </div>
+            <div class="kpi-value text-purple" id="kpiDcaAdvantage">฿0</div>
+            <div class="kpi-footer">
+              <span data-i18n="kpiMultiplierLabel">DCA ทบต้นเพิ่มขึ้น:</span>
+              <strong class="text-purple" id="kpiTimesMultiplier">0 เท่า</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Section -->
+        <div class="chart-section card">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 3v18h18"/>
+                  <path d="m19 9-5 5-4-4-3 3"/>
+                </svg>
+                <span data-i18n="chartTitle">การเติบโตของพอร์ต (เงินต้น vs กำไรทบต้น)</span>
+              </h3>
+              <p class="section-subtitle" data-i18n="chartSubtitle">สังเกตพลังดอกเบี้ยทบต้น (Compound Interest) ที่กำไรจะเร่งตัวเร็วขึ้นเรื่อยๆ</p>
+            </div>
+            <div class="chart-controls">
+              <div class="btn-group">
+                <button type="button" class="btn-toggle active" data-chart-view="yearly" data-i18n="chartYearlyBtn">รายปี</button>
+                <button type="button" class="btn-toggle" data-chart-view="monthly" data-i18n="chartMonthlyBtn">รายเดือน</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="growthChart"></canvas>
+          </div>
+          <div class="chart-footer-stats">
+            <div class="stat-pill principal-pill">
+              <span class="dot"></span>
+              <span class="label" data-i18n="chartFooterPrincipal">เงินต้นสะสม:</span>
+              <strong id="pillPrincipal">฿0</strong>
+            </div>
+            <div class="stat-pill profit-pill">
+              <span class="dot"></span>
+              <span class="label" data-i18n="chartFooterProfit">ดอกเบี้ย/กำไรทบต้น:</span>
+              <strong id="pillProfit">฿0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Milestones Timeline Card -->
+        <div class="milestones-card card">
+          <h4 class="card-mini-title" data-i18n="milestonesTitle">🚩 ก้าวสำคัญสู่ความมั่งคั่ง (Wealth Milestones)</h4>
+          <div class="milestones-track" id="milestonesTrack">
+            <!-- Dynamically populated milestones -->
+          </div>
+        </div>
+
+        <!-- Monthly Compound Interest Table Section -->
+        <div class="table-section card">
+          <div class="table-header-bar">
+            <div>
+              <h3 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="3" y1="9" x2="21" y2="9"/>
+                  <line x1="3" y1="15" x2="21" y2="15"/>
+                  <line x1="9" y1="3" x2="9" y2="21"/>
+                  <line x1="15" y1="3" x2="15" y2="21"/>
+                </svg>
+                <span data-i18n="tableTitle">รายงานตารางรายเดือน แบบ ทบต้น</span>
+              </h3>
+              <p class="section-subtitle" data-i18n="tableSubtitle">แจกแจงเงินฝาก ผลตอบแทน และมูลค่าสะสมในแต่ละงวดอย่างละเอียด</p>
+            </div>
+
+            <!-- Table Controls -->
+            <div class="table-tools">
+              <!-- View Switch: Yearly Summary vs Monthly Detail -->
+              <div class="btn-group">
+                <button type="button" class="btn-toggle active" id="viewModeMonthly" data-i18n="tableModeMonthly">รายเดือน (Detail)</button>
+                <button type="button" class="btn-toggle" id="viewModeYearly" data-i18n="tableModeYearly">สรุปรายปี (Summary)</button>
+              </div>
+
+              <!-- Filter by Year (for monthly view) -->
+              <div class="select-wrapper" id="yearFilterWrapper">
+                <select id="yearFilter" title="กรองตามปีที่ลงทุน">
+                  <option value="all" data-i18n="filterAllYears">ดูทุกปี (ทุกเดือน)</option>
+                </select>
+              </div>
+
+              <!-- Export CSV Button -->
+              <button type="button" id="exportCsvBtn" class="btn-action">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span data-i18n="exportCsvBtn">ดาวน์โหลด CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Table Container -->
+          <div class="table-wrapper">
+            <table class="dca-table" id="dcaTable">
+              <thead>
+                <tr>
+                  <th class="col-center" id="thPeriod" data-i18n="thPeriod">งวดที่</th>
+                  <th class="col-center" id="thYearMonth" data-i18n="thYearMonth">ปีที่ / เดือน</th>
+                  <th class="col-right" id="thDeposit" data-i18n="thDeposit">เงินลงทุนงวดนี้</th>
+                  <th class="col-right" id="thCumPrincipal" data-i18n="thCumPrincipal">เงินต้นสะสม</th>
+                  <th class="col-right" id="thPeriodReturn" data-i18n="thPeriodReturn">ผลตอบแทนงวดนี้</th>
+                  <th class="col-right" id="thCumReturn" data-i18n="thCumReturn">ผลตอบแทนสะสม</th>
+                  <th class="col-right" id="thEndBalance" data-i18n="thEndBalance">มูลค่าพอร์ตปลายงวด</th>
+                  <th class="col-center" id="thRatio" data-i18n="thRatio">สัดส่วน (ต้น vs กำไร)</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+                <!-- Data populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Pagination / Footer Info -->
+          <div class="table-footer">
+            <div class="table-info" id="tableInfo">แสดง 1 - 24 จาก 120 รายการ</div>
+            <div class="pagination-controls" id="paginationControls">
+              <button type="button" id="prevPageBtn" class="page-btn" disabled data-i18n="prevBtn">ก่อนหน้า</button>
+              <div class="page-numbers" id="pageNumbers"></div>
+              <button type="button" id="nextPageBtn" class="page-btn" data-i18n="nextBtn">ถัดไป</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p data-i18n="disclaimerNote">💡 <em>หมายเหตุ:</em> การคำนวณนี้เป็นแบบจำลองทางคณิตศาสตร์ ดอกเบี้ยทบต้นคำนวณแบบรายเดือน อัตราผลตอบแทนจริงอาจผันผวนตามสภาวะตลาด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
